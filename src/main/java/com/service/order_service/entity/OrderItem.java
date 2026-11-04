@@ -31,6 +31,10 @@ public class OrderItem {
 	
 	@Column(nullable=false, precision=12, scale=2)
 	private BigDecimal unitPrice;
+	
+	@Column(nullable=false)
+	private int quantity;
+	
 
 	public Long getId() {
 		return id;
@@ -71,6 +75,14 @@ public class OrderItem {
 	public void setUnitPrice(BigDecimal unitPrice) {
 		this.unitPrice = unitPrice;
 	}
+
+    public int getQuantity() {         
+        return quantity;
+    }
+
+    public void setQuantity(int quantity) {
+        this.quantity = quantity;
+    }
 	
 	
 	
