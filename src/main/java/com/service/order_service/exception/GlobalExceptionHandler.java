@@ -40,6 +40,20 @@ public class GlobalExceptionHandler {
 		pd.setTitle("Missing header");
 		return pd;
 	}
+	@ExceptionHandler(OrderNotFoundException.class)
+	public ProblemDetail handleOrderNotFound(OrderNotFoundException ex) {
+		ProblemDetail pd=ProblemDetail.forStatusAndDetail(HttpStatus.NOT_FOUND, ex.getMessage());
+		pd.setTitle("Order not found");
+		return pd;
+		
+	}
+	
+	@ExceptionHandler(InvalidOrderStateException.class)
+	public ProblemDetail handleInvalidState(InvalidOrderStateException ex) {
+		ProblemDetail pd=ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, ex.getMessage());
+		pd.setTitle("Invalid order state");
+		return pd;
+	}
 	
 	
 	

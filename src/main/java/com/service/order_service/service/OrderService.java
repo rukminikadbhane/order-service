@@ -18,6 +18,8 @@ import com.service.order_service.entity.Order;
 import com.service.order_service.entity.OrderItem;
 import com.service.order_service.entity.OrderStatus;
 import com.service.order_service.exception.InsufficientStockException;
+import com.service.order_service.exception.InvalidOrderStateException;
+import com.service.order_service.exception.OrderNotFoundException;
 import com.service.order_service.exception.ProductNotFoundException;
 import com.service.order_service.repository.OrderRepository;
 
@@ -89,5 +91,43 @@ public class OrderService {
 			throw new InsufficientStockException("Not enough stock for product " + productId);
 		}
 	}
+	@Transactional(readOnly = true)
+	public List<OrderResponse> getMyOrders(String userEmail) {
+		return orderRepository.findByUserEmailOrderByCreatedAtDesc(userEmail)
+				.stream().map(OrderResponse::from).toList();
+	}
+
+	@Transactional(readOnly = true)
+	public OrderResponse getMyOrder(Long id, String userEmail) {
+		return OrderResponse.from(findMine(id, userEmail));
+	}
+
+	@Transactional
+	public OrderResponse cancelOrder(Long id, String userEmail) {
+		Order order = findMine(id, userEmail);
+		if (order.getStatus() == OrderStatus.CANCELLED) {
+			throw new InvalidOrderStateException("Order " + id + " is already cancelled");
+		}
+		for (OrderItem item : order.getItems()) {
+			restoreStock(item.getProductId(), item.getQuantity());
+		}
+		order.setStatus(OrderStatus.CANCELLED);
+		return OrderResponse.from(orderRepository.save(order));
+	}
+
+	private Order findMine(Long id, String userEmail) {
+		return orderRepository.findByIdAndUserEmail(id, userEmail)
+				.orElseThrow(() -> new OrderNotFoundException("Order not found with id " + id));
+	}
+
+	private void restoreStock(Long productId, int quantity) {
+		try {
+			productClient.restoreStock(productId, new StockRequest(quantity));
+		} catch (FeignException.NotFound e) {
+			// product was deleted: there is no stock to restore
+		}
+	}
 }
+		
+
 	

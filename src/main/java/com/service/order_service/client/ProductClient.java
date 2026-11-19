@@ -15,7 +15,8 @@ public interface ProductClient {
 	@GetMapping("/api/products/{id}")
 	ProductResponse getProduct(@PathVariable("id") Long id);
 	@PostMapping("/api/products/{id}/reduce-stock")
-	ProductResponse reduceStock(@PathVariable("id") Long id, @RequestBody StockRequest request);	
-	
+	ProductResponse reduceStock(@PathVariable("id") Long id, @RequestBody StockRequest request);
+	@PostMapping("/api/products/{id}/restore-stock")
+	ProductResponse restoreStock(@PathVariable("id") Long id, @RequestBody StockRequest request);
 
 }
