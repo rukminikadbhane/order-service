@@ -11,6 +11,8 @@ import org.springframework.web.bind.MissingRequestHeaderException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 
+import feign.FeignException;
+
 @RestControllerAdvice
 public class GlobalExceptionHandler {
 	@ExceptionHandler(ProductNotFoundException.class)
@@ -54,7 +56,11 @@ public class GlobalExceptionHandler {
 		pd.setTitle("Invalid order state");
 		return pd;
 	}
-	
+	public ProblemDetail handleFeign(FeignException ex) {
+		ProblemDetail pd=ProblemDetail.forStatusAndDetail(HttpStatus.SERVICE_UNAVAILABLE, "Product service is unavailable or returned an error. Please try again later.");
+		pd.setTitle("Dependency failure");
+		return pd;
+	}
 	
 	
 
