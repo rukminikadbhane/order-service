@@ -31,6 +31,7 @@ import com.service.order_service.dto.StockRequest;
 import com.service.order_service.entity.Order;
 import com.service.order_service.entity.OrderItem;
 import com.service.order_service.entity.OrderStatus;
+import com.service.order_service.event.OrderEventPublisher;
 import com.service.order_service.exception.InsufficientStockException;
 import com.service.order_service.exception.InvalidOrderStateException;
 import com.service.order_service.exception.OrderNotFoundException;
@@ -45,6 +46,8 @@ public class OrderServiceTest {
 	private OrderRepository orderRepository;
 	@Mock
 	private ProductClient productClient;
+	@Mock
+	private OrderEventPublisher orderEventPublisher;
 	@InjectMocks
 	private OrderService orderService;
 	

@@ -17,6 +17,7 @@ import com.service.order_service.dto.StockRequest;
 import com.service.order_service.entity.Order;
 import com.service.order_service.entity.OrderItem;
 import com.service.order_service.entity.OrderStatus;
+import com.service.order_service.event.OrderEventPublisher;
 import com.service.order_service.exception.InsufficientStockException;
 import com.service.order_service.exception.InvalidOrderStateException;
 import com.service.order_service.exception.OrderNotFoundException;
@@ -30,10 +31,13 @@ public class OrderService {
 
 	private final OrderRepository orderRepository;
 	private final ProductClient productClient;
-	public OrderService(OrderRepository orderRepository, ProductClient productClient) {
-		super();
+	private final OrderEventPublisher eventPublisher;
+	
+	public OrderService(OrderRepository orderRepository, ProductClient productClient,
+			OrderEventPublisher eventPublisher) {
 		this.orderRepository = orderRepository;
 		this.productClient = productClient;
+		this.eventPublisher = eventPublisher;
 	}
 	@Transactional
 	public OrderResponse createOrder(String userEmail, CreateOrderRequest request) {
@@ -71,7 +75,9 @@ public class OrderService {
 		for(OrderItemRequest item : request.items()) {
 			reduceStock(item.productId(), item.quantity());
 		}
-		return OrderResponse.from(orderRepository.save(order));
+	Order saved=orderRepository.save(order);
+	eventPublisher.publishOrderCreated(saved);
+	return OrderResponse.from(saved);
 		
 	}
 	private ProductResponse fetchProduct(Long productId) {
