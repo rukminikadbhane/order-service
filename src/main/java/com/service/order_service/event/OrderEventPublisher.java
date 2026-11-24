@@ -6,6 +6,8 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.kafka.core.KafkaTemplate;
 import org.springframework.stereotype.Component;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 import com.service.order_service.entity.Order;
 
@@ -22,23 +24,34 @@ public class OrderEventPublisher {
 		this.kafkaTemplate = kafkaTemplate;
 	}
 	public void publishOrderCreated(Order order) {
-	try {
-		List<OrderCreatedEvent.Item>items=order.getItems().stream().map(i -> new OrderCreatedEvent.Item(i.getProductId(), i.getQuantity(), i.getUnitPrice())).toList();
-		OrderCreatedEvent event=new OrderCreatedEvent(order.getId(), order.getUserEmail(), order.getTotalAmount(), order.getCreatedAt(), items);
-		
-		kafkaTemplate.send(TOPIC, String.valueOf(order.getId()), event).whenComplete((result, ex)->{
-			if(ex!=null) {
-				log.error("Failed to publish OrderCreated for order{}", order.getId(),ex);
-			}else {
-				log.info("Published OrderCreated for order{} to{}", order.getId(),TOPIC);
-				
+	List<OrderCreatedEvent.Item>items = order.getItems().stream().map(i-> new OrderCreatedEvent.Item(i.getProductId(),i.getQuantity(), i.getUnitPrice())).toList();
+	OrderCreatedEvent event=new OrderCreatedEvent(order.getId(), order.getUserEmail(), order.getTotalAmount(), order.getCreatedAt(), items);
+	
+if(TransactionSynchronizationManager.isSynchronizationActive()) {
+	TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization(){
+			@Override
+			public void afterCommit() {
+				send(event);
 			}
 		});
-		
-	}catch(Exception e) {
-		log.error("Could  not publish OrderCreated for order{}", order.getId(), e);
-		
+			
+		}else {
+			send(event);
+		}
 	}
 	
+	 private void send(OrderCreatedEvent event) {
+	        try {
+	            kafkaTemplate.send(TOPIC, String.valueOf(event.orderId()), event)
+	                    .whenComplete((result, ex) -> {
+	                        if (ex != null) {
+	                            log.error("Failed to publish OrderCreated for order {}", event.orderId(), ex);
+	                        } else {
+	                            log.info("Published OrderCreated for order {} to {}", event.orderId(), TOPIC);
+	                        }
+	                    });
+	        } catch (Exception e) {
+	            log.error("Could not publish OrderCreated for order {}", event.orderId(), e);
+	        }
+	    }
 	}
-}

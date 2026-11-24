@@ -85,7 +85,7 @@ public class OrderServiceTest {
 		ArgumentCaptor<Order>captor=ArgumentCaptor.forClass(Order.class);
 		verify(orderRepository).save(captor.capture());
 		Order saved=captor.getValue();
-		assertEquals(OrderStatus.CONFIRMED, saved.getStatus());
+		assertEquals(OrderStatus.PENDING, saved.getStatus());
 		assertEquals(EMAIL, saved.getUserEmail());
 		assertEquals(1, saved.getItems().size());
 		assertEquals(0, new BigDecimal("200.00").compareTo(saved.getTotalAmount()));

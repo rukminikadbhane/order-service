@@ -1,6 +1,7 @@
 package com.service.order_service.service;
 
 import java.math.BigDecimal;
+
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
@@ -22,7 +23,7 @@ import com.service.order_service.exception.InsufficientStockException;
 import com.service.order_service.exception.InvalidOrderStateException;
 import com.service.order_service.exception.OrderNotFoundException;
 import com.service.order_service.exception.ProductNotFoundException;
-import com.service.order_service.repository.OrderRepository;
+import com.service.order_service.repository.OrderRepository; import com.service.order_service.event.PaymentResultEvent;
 
 import feign.FeignException;
 
@@ -52,7 +53,7 @@ public class OrderService {
 		}
 		Order order=new Order();
 		order.setUserEmail(userEmail);
-		order.setStatus(OrderStatus.CONFIRMED);
+		order.setStatus(OrderStatus.PENDING);
 		order.setCreatedAt(Instant.now());
 		
 		BigDecimal total=BigDecimal.ZERO;
@@ -132,6 +133,24 @@ public class OrderService {
 		} catch (FeignException.NotFound e) {
 			// product was deleted: there is no stock to restore
 		}
+	}
+	@Transactional
+	public void handlePaymentResult(PaymentResultEvent event) {
+		Order order=orderRepository.findById(event.orderId()).orElse(null);
+		if(order==null || order.getStatus() !=OrderStatus.PENDING) {
+			return;
+			//unknown order, or already handled or cancelled:ignore
+		}
+		if ("COMPLETED".equals(event.status())) {
+			order.setStatus(OrderStatus.CONFIRMED);
+		}else {
+			for(OrderItem item: order.getItems()) {
+				restoreStock(item.getProductId(),item.getQuantity());
+				
+			}
+			order.setStatus(OrderStatus.CANCELLED);
+		}
+		orderRepository.save(order);
 	}
 }
 		
