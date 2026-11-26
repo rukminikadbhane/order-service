@@ -15,6 +15,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 import com.service.order_service.dto.CreateOrderRequest;
 import com.service.order_service.dto.OrderResponse;
+import com.service.order_service.service.IdempotentOrderService;
 import com.service.order_service.service.OrderService;
 
 import jakarta.validation.Valid;
@@ -24,19 +25,25 @@ import jakarta.validation.Valid;
 public class OrderController {
 	
 	private final OrderService orderService;
+	private final IdempotentOrderService idempotentOrderService;
 	
-	public OrderController(OrderService orderService) {
-
+	
+	public OrderController(OrderService orderService, IdempotentOrderService idempotentOrderService) {
+		super();
 		this.orderService = orderService;
-
+		this.idempotentOrderService = idempotentOrderService;
 	}
-	@PostMapping
-	public ResponseEntity<OrderResponse>create(
-		@RequestHeader("X-User-Email")String userEmail,
-		@Valid @RequestBody CreateOrderRequest request){
-			OrderResponse saved=orderService.createOrder(userEmail, request);
-			return ResponseEntity.created(URI.create("/api/orders/"+saved.id())).body(saved);
-		}
+    @PostMapping
+    public ResponseEntity<OrderResponse> create(
+            @RequestHeader("X-User-Email") String userEmail,
+            @RequestHeader(value = "Idempotency-Key", required = false) String idempotencyKey,
+            @Valid @RequestBody CreateOrderRequest request) {
+        IdempotentOrderService.Result result = idempotentOrderService.create(userEmail, idempotencyKey, request);
+        if (result.replayed()) {
+            return ResponseEntity.ok().header("Idempotent-Replay", "true").body(result.order());
+        }
+        return ResponseEntity.created(URI.create("/api/orders/" + result.order().id())).body(result.order());
+    }
 	@GetMapping
 	public List<OrderResponse>myOrders(@RequestHeader("X-User-Email") String userEmail){
 		return orderService.getMyOrders(userEmail);
