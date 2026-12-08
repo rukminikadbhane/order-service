@@ -54,3 +54,26 @@ Unit tests mock the Feign client and the repository (create order, product not f
 ## Known limitations
 - **Direct access:** order-service trusts the `X-User-Email` header. It must only be reachable through the gateway, which strips and sets this header. A later step will restrict direct access.
 - **Partial stock reduction:** if an order has several items and a later item fails, earlier items may already have reduced stock. This will be fixed with the Saga pattern (Kafka) in Week 4.
+
+## Order flow: Saga, idempotency and outbox
+
+### Saga (choreography)
+1. `POST /api/orders` saves the order as **PENDING** and reduces the stock.
+2. An `OrderCreated` event goes to the Kafka topic `order-events`.
+3. payment-service answers on `payment-events` with `COMPLETED` or `FAILED`.
+4. `COMPLETED` makes the order **CONFIRMED**. Anything else makes it **CANCELLED** and the stock is restored (the compensating action).
+5. Results for orders that are no longer PENDING are ignored.
+
+### Idempotency
+- `POST /api/orders` accepts an optional `Idempotency-Key` header. The same key from the same user returns the same order (HTTP 200 with the header `Idempotent-Replay: true`) and does not create or charge a second time.
+- The table `idempotency_records` has a unique (user_email, idempotency_key).
+
+### Transactional outbox
+- The event is saved in the table `outbox_events` in the **same transaction** as the order, so the order and its event are never out of sync.
+- A scheduled job runs every 2 seconds, sends unsent rows to Kafka and marks them sent. If Kafka is down, the rows wait and are sent later.
+- Delivery is **at least once**. Consumers are idempotent.
+
+### Known limitations
+- The relay works with a single instance. With many instances it needs row locking or Debezium.
+- If a user cancels an order while payment is running, the payment may still complete. A refund event is planned.
+- Payment is simulated.
