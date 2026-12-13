@@ -3,6 +3,7 @@ package com.service.order_service.repository;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import java.util.Optional;
 import java.util.TimeZone;
 
 import org.junit.jupiter.api.Test;
@@ -10,6 +11,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
 import org.springframework.boot.jdbc.test.autoconfigure.AutoConfigureTestDatabase;
 import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
 import org.testcontainers.postgresql.PostgreSQLContainer;
@@ -33,6 +35,8 @@ public class IdempotencyConstraintTI {
 	 
 	@Autowired
 	EntityManager em;
+	@Autowired
+	IdempotencyRecordRepository repository;
 	@Test
 	void savesFirstRecordForUserAndKey() {
 		em.persist(new IdempotencyRecord("a@test.com","key-1",1L));
@@ -59,5 +63,23 @@ public class IdempotencyConstraintTI {
 		Long count=em.createQuery("select count(r) from IdempotencyRecord r", Long.class).getSingleResult();
 		assertThat(count).isEqualTo(2L);
 	}
+		@Test
+		void findRecordByUserAndKey() {
+			repository.saveAndFlush(new IdempotencyRecord("a@test.com","key-1",7L));
+			
+			Optional<IdempotencyRecord>found=repository.findByUserEmailAndIdempotencyKey("a@test.com", "key-1");
+			
+			assertThat(found).isPresent();
+			assertThat(found.get().getOrderId()).isEqualTo(7L);
+		}
+		@Test
+		void repositoryThrowsOnDublicateUserAndKey() {
+			repository.saveAndFlush(new IdempotencyRecord("a@test.com","key-1", 2L));
+			
+			assertThatThrownBy(()->
+			repository.saveAndFlush(new IdempotencyRecord("a@test.com","key-1", 2L)))
+			.isInstanceOf(DataIntegrityViolationException.class);
+
+		}
 	
 }
