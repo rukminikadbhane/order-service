@@ -18,4 +18,4 @@ jobs:
           cache: maven
 
       - name: Run unit and integration tests
-            run: mvn -B -Dtest="OrderServiceTest,OrderServicePaymentResultTest,OrderRepositoryIT,IdempotencyConstraintIT" test
+        run: mvn -B -Dtest="OrderServiceTSest,OrderServicePaymentResultTest,OrderRepositoryIT,IdempotencyConstraintIT" test
