@@ -77,3 +77,10 @@ Unit tests mock the Feign client and the repository (create order, product not f
 - The relay works with a single instance. With many instances it needs row locking or Debezium.
 - If a user cancels an order while payment is running, the payment may still complete. A refund event is planned.
 - Payment is simulated.
+
+## Resilience
+Calls from order-service to product-service use a circuit breaker with a 4 second timeout (Resilience4j through Spring Cloud CircuitBreaker).
+
+- 4xx answers (404 product not found, 409 insufficient stock) are normal business answers. They do not count as failures.
+- If product-service is down, slow or returns 5xx, the circuit opens after 5 calls with at least 50% failures, and order-service answers 503 immediately for 10 seconds, then tries 3 trial calls.
+- Known limitation: if product-service reduces stock but answers slower than 4 seconds, the order fails while the stock is already reduced. A stock reservation step in the Saga would fix this.
