@@ -9,7 +9,7 @@ import org.springframework.web.bind.annotation.RequestBody;
 import com.service.order_service.dto.ProductResponse;
 import com.service.order_service.dto.StockRequest;
 
-@FeignClient(name="product-service")
+@FeignClient(name="product-service", fallbackFactory=ProductClientFallbackFactory.class)
 public interface ProductClient {
 	
 	@GetMapping("/api/products/{id}")

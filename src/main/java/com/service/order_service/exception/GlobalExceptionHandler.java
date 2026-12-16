@@ -4,7 +4,7 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 
 import org.springframework.http.HttpStatus;
-
+import org.springframework.http.HttpStatusCode;
 import org.springframework.http.ProblemDetail;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.MissingRequestHeaderException;
@@ -57,6 +57,18 @@ public class GlobalExceptionHandler {
 		return pd;
 	}
 	public ProblemDetail handleFeign(FeignException ex) {
+		ProblemDetail pd=ProblemDetail.forStatusAndDetail(HttpStatus.SERVICE_UNAVAILABLE, "Product service is unavailable or returned an error. Please try again later.");
+		pd.setTitle("Dependency failure");
+		return pd;
+	}
+	@ExceptionHandler(ProductServiceUnavailableException.class)
+	public ProblemDetail handleProductUnavailable(ProductServiceUnavailableException ex) {
+		ProblemDetail pd=ProblemDetail.forStatusAndDetail(HttpStatus.SERVICE_UNAVAILABLE, "Product service is unavailable. Please try again later.");
+		pd.setTitle("Dependency failure");
+		return pd;
+	}
+	
+	public ProblemDetail handlerFeign(FeignException ex) {
 		ProblemDetail pd=ProblemDetail.forStatusAndDetail(HttpStatus.SERVICE_UNAVAILABLE, "Product service is unavailable or returned an error. Please try again later.");
 		pd.setTitle("Dependency failure");
 		return pd;
